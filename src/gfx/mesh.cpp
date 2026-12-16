@@ -1,7 +1,13 @@
 #include "gfx/mesh.hpp"
 
+#include <cmath>
 #include <cstddef>
 #include <glm/geometric.hpp>
+
+namespace {
+constexpr float kPi = 3.14159265359f;
+constexpr float kTwoPi = 6.28318530718f;
+}
 
 Mesh::~Mesh() {
     destroy();
@@ -116,17 +122,11 @@ Mesh Mesh::create_box(float sx, float sy, float sz) {
         idx.push_back(base + 3);
     };
 
-    // +Z (Front)
     add_face({-hx, -hy, hz}, {hx, -hy, hz}, {hx, hy, hz}, {-hx, hy, hz}, {0, 0, 1});
-    // -Z (Back)
     add_face({hx, -hy, -hz}, {-hx, -hy, -hz}, {-hx, hy, -hz}, {hx, hy, -hz}, {0, 0, -1});
-    // +X (Right)
     add_face({hx, -hy, hz}, {hx, -hy, -hz}, {hx, hy, -hz}, {hx, hy, hz}, {1, 0, 0});
-    // -X (Left)
     add_face({-hx, -hy, -hz}, {-hx, -hy, hz}, {-hx, hy, hz}, {-hx, hy, -hz}, {-1, 0, 0});
-    // +Y (Top)
     add_face({-hx, hy, hz}, {hx, hy, hz}, {hx, hy, -hz}, {-hx, hy, -hz}, {0, 1, 0});
-    // -Y (Bottom)
     add_face({-hx, -hy, -hz}, {hx, -hy, -hz}, {hx, -hy, hz}, {-hx, -hy, hz}, {0, -1, 0});
 
     Mesh m;
@@ -173,16 +173,174 @@ Mesh Mesh::create_octahedron(float r) {
         idx.push_back(base + 2);
     };
 
-    // Upper pyramid
     add_tri(pz, px, top);
     add_tri(px, nz, top);
     add_tri(nz, nx, top);
     add_tri(nx, pz, top);
-    // Lower pyramid
+
     add_tri(px, pz, bot);
     add_tri(nz, px, bot);
     add_tri(nx, nz, bot);
     add_tri(pz, nx, bot);
+
+    Mesh m;
+    m.create(v, idx);
+    return m;
+}
+
+Mesh Mesh::create_wedge(float sx, float sy, float sz) {
+    const float hx = sx * 0.5f;
+    const float hy = sy * 0.5f;
+    const float hz = sz * 0.5f;
+
+    std::vector<Vertex> v;
+    std::vector<uint32_t> idx;
+
+    auto add_tri = [&](glm::vec3 a, glm::vec3 b, glm::vec3 c) {
+        const glm::vec3 n = glm::normalize(glm::cross(b - a, c - a));
+        const uint32_t base = static_cast<uint32_t>(v.size());
+        v.push_back({a, n, {0.0f, 0.0f}});
+        v.push_back({b, n, {1.0f, 0.0f}});
+        v.push_back({c, n, {0.5f, 1.0f}});
+        idx.push_back(base);
+        idx.push_back(base + 1);
+        idx.push_back(base + 2);
+    };
+
+    auto add_quad = [&](glm::vec3 p0, glm::vec3 p1, glm::vec3 p2, glm::vec3 p3) {
+        const glm::vec3 n = glm::normalize(glm::cross(p1 - p0, p2 - p0));
+        const uint32_t base = static_cast<uint32_t>(v.size());
+        v.push_back({p0, n, {0.0f, 0.0f}});
+        v.push_back({p1, n, {1.0f, 0.0f}});
+        v.push_back({p2, n, {1.0f, 1.0f}});
+        v.push_back({p3, n, {0.0f, 1.0f}});
+        idx.push_back(base + 0);
+        idx.push_back(base + 1);
+        idx.push_back(base + 2);
+        idx.push_back(base + 0);
+        idx.push_back(base + 2);
+        idx.push_back(base + 3);
+    };
+
+    // High back (+Z)
+    add_quad({-hx, -hy, hz}, {hx, -hy, hz}, {hx, hy, hz}, {-hx, hy, hz});
+    // Bottom (-Y)
+    add_quad({-hx, -hy, -hz}, {hx, -hy, -hz}, {hx, -hy, hz}, {-hx, -hy, hz});
+    // Sloped ramp top (from z=-hz,y=-hy up to z=+hz,y=+hy)
+    add_quad({-hx, -hy, -hz}, {-hx, hy, hz}, {hx, hy, hz}, {hx, -hy, -hz});
+    // Right (+X) triangle
+    add_tri({hx, -hy, -hz}, {hx, hy, hz}, {hx, -hy, hz});
+    // Left (-X) triangle
+    add_tri({-hx, -hy, hz}, {-hx, hy, hz}, {-hx, -hy, -hz});
+
+    Mesh m;
+    m.create(v, idx);
+    return m;
+}
+
+Mesh Mesh::create_cylinder(float radius, float height, int segments) {
+    const float hy = height * 0.5f;
+    std::vector<Vertex> v;
+    std::vector<uint32_t> idx;
+
+    // Side quads
+    for (int i = 0; i < segments; ++i) {
+        const float a0 = (static_cast<float>(i) / segments) * kTwoPi;
+        const float a1 = (static_cast<float>(i + 1) / segments) * kTwoPi;
+        const float c0 = std::cos(a0), s0 = std::sin(a0);
+        const float c1 = std::cos(a1), s1 = std::sin(a1);
+
+        const uint32_t base = static_cast<uint32_t>(v.size());
+        const float u0 = static_cast<float>(i) / segments;
+        const float u1 = static_cast<float>(i + 1) / segments;
+
+        v.push_back({{c0 * radius, -hy, s0 * radius}, {c0, 0.0f, s0}, {u0, 0.0f}});
+        v.push_back({{c1 * radius, -hy, s1 * radius}, {c1, 0.0f, s1}, {u1, 0.0f}});
+        v.push_back({{c1 * radius,  hy, s1 * radius}, {c1, 0.0f, s1}, {u1, 1.0f}});
+        v.push_back({{c0 * radius,  hy, s0 * radius}, {c0, 0.0f, s0}, {u0, 1.0f}});
+
+        // Outward CCW when viewed from outside (+X/+Z): (c0,s0)->(c1,s1) goes clockwise in XZ,
+        // wait: cos(a),sin(a) increases clockwise in XZ (0=+X, pi/2=+Z). To face outward CCW:
+        // (0, 3, 2) and (0, 2, 1)
+        idx.push_back(base + 0);
+        idx.push_back(base + 3);
+        idx.push_back(base + 2);
+        idx.push_back(base + 0);
+        idx.push_back(base + 2);
+        idx.push_back(base + 1);
+    }
+
+    // Top & bottom caps
+    const uint32_t topCenter = static_cast<uint32_t>(v.size());
+    v.push_back({{0.0f, hy, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.5f, 0.5f}});
+    for (int i = 0; i <= segments; ++i) {
+        const float a = (static_cast<float>(i) / segments) * kTwoPi;
+        const float c = std::cos(a), s = std::sin(a);
+        v.push_back({{c * radius, hy, s * radius}, {0.0f, 1.0f, 0.0f}, {0.5f + 0.5f * c, 0.5f + 0.5f * s}});
+    }
+    for (int i = 0; i < segments; ++i) {
+        idx.push_back(topCenter);
+        idx.push_back(topCenter + 1 + static_cast<uint32_t>(i + 1));
+        idx.push_back(topCenter + 1 + static_cast<uint32_t>(i));
+    }
+
+    const uint32_t botCenter = static_cast<uint32_t>(v.size());
+    v.push_back({{0.0f, -hy, 0.0f}, {0.0f, -1.0f, 0.0f}, {0.5f, 0.5f}});
+    for (int i = 0; i <= segments; ++i) {
+        const float a = (static_cast<float>(i) / segments) * kTwoPi;
+        const float c = std::cos(a), s = std::sin(a);
+        v.push_back({{c * radius, -hy, s * radius}, {0.0f, -1.0f, 0.0f}, {0.5f + 0.5f * c, 0.5f + 0.5f * s}});
+    }
+    for (int i = 0; i < segments; ++i) {
+        idx.push_back(botCenter);
+        idx.push_back(botCenter + 1 + static_cast<uint32_t>(i));
+        idx.push_back(botCenter + 1 + static_cast<uint32_t>(i + 1));
+    }
+
+    Mesh m;
+    m.create(v, idx);
+    return m;
+}
+
+Mesh Mesh::create_sphere(float radius, int rings, int sectors) {
+    std::vector<Vertex> v;
+    std::vector<uint32_t> idx;
+
+    for (int r = 0; r <= rings; ++r) {
+        const float phi = kPi * static_cast<float>(r) / static_cast<float>(rings);
+        const float y = std::cos(phi);
+        const float sinPhi = std::sin(phi);
+
+        for (int s = 0; s <= sectors; ++s) {
+            const float theta = kTwoPi * static_cast<float>(s) / static_cast<float>(sectors);
+            const float x = sinPhi * std::cos(theta);
+            const float z = sinPhi * std::sin(theta);
+
+            const glm::vec3 n(x, y, z);
+            v.push_back({
+                n * radius,
+                n,
+                {static_cast<float>(s) / sectors, static_cast<float>(r) / rings}
+            });
+        }
+    }
+
+    const int stride = sectors + 1;
+    for (int r = 0; r < rings; ++r) {
+        for (int s = 0; s < sectors; ++s) {
+            const uint32_t i0 = static_cast<uint32_t>(r * stride + s);
+            const uint32_t i1 = i0 + 1;
+            const uint32_t i2 = static_cast<uint32_t>((r + 1) * stride + s);
+            const uint32_t i3 = i2 + 1;
+
+            idx.push_back(i0);
+            idx.push_back(i1);
+            idx.push_back(i2);
+            idx.push_back(i1);
+            idx.push_back(i3);
+            idx.push_back(i2);
+        }
+    }
 
     Mesh m;
     m.create(v, idx);

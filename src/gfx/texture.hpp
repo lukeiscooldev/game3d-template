@@ -23,6 +23,11 @@ public:
     static Texture2D make_checker(int size = 128, int cells = 4);
     static Texture2D make_grid_tile(int size = 128);
     static Texture2D make_crate(int size = 128);
+    static Texture2D make_asphalt(int size = 128);
+    static Texture2D make_road_stripe(int size = 128);
+    static Texture2D make_sidewalk(int size = 128);
+    static Texture2D make_building_facade(int size = 128);
+    static Texture2D make_barrel(int size = 128);
 
 private:
     GLuint m_id = 0;

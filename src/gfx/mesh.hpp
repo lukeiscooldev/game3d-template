@@ -30,6 +30,10 @@ public:
     static Mesh create_box(float sx = 1.0f, float sy = 1.0f, float sz = 1.0f);
     static Mesh create_plane(float width = 10.0f, float depth = 10.0f);
     static Mesh create_octahedron(float radius = 0.5f);
+    /// Unit wedge rising from y=-sy/2 at z=-sz/2 up to y=+sy/2 at z=+sz/2.
+    static Mesh create_wedge(float sx = 1.0f, float sy = 1.0f, float sz = 1.0f);
+    static Mesh create_cylinder(float radius = 0.5f, float height = 1.0f, int segments = 16);
+    static Mesh create_sphere(float radius = 0.5f, int rings = 10, int sectors = 16);
 
 private:
     GLuint m_vao = 0;

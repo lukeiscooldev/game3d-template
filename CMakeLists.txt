@@ -11,6 +11,7 @@ set(SOURCES
     src/core/gl_api.cpp
     src/core/window.cpp
     src/core/input.cpp
+    src/gfx/bitmap_font.cpp
     src/gfx/shader.cpp
     src/gfx/texture.cpp
     src/gfx/mesh.cpp
@@ -18,6 +19,7 @@ set(SOURCES
     src/scene/camera.cpp
     src/scene/physics.cpp
     src/scene/world.cpp
+    src/game/weapons.cpp
     src/game/player.cpp
     src/game/game.cpp
 )
