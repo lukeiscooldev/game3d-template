@@ -1,0 +1,67 @@
+plugins {
+    id 'com.android.application'
+}
+
+def sdlJavaDir = file('../../third_party/SDL/android-project/app/src/main/java')
+if (!sdlJavaDir.exists()) {
+    logger.warn("WARNING: ${sdlJavaDir} not found. Run scripts/fetch_android_deps.sh before building APK.")
+}
+
+android {
+    namespace 'com.example.game3d'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.example.game3d'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '0.1.0'
+
+        externalNativeBuild {
+            cmake {
+                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-24'
+                abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            debuggable true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs = ['../../assets']
+            java.srcDirs = [
+                'src/main/java',
+                '../../third_party/SDL/android-project/app/src/main/java'
+            ]
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path '../../CMakeLists.txt'
+            version '3.22.1+'
+        }
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+}

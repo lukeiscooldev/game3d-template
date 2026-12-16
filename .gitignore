@@ -1,0 +1,10 @@
+build/
+third_party/
+android/.gradle/
+android/app/build/
+android/build/
+android/.cxx/
+android/local.properties
+*.apk
+*.aab
+.DS_Store

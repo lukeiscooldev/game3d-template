@@ -1,0 +1,2 @@
+rootProject.name = "game3d_template"
+include ':app'
