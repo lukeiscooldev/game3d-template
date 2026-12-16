@@ -35,21 +35,21 @@ jobs:
             "ndk;26.3.11579264" \
             "cmake;3.22.1"
 
-      - name: Cache SDL2 and GLM
-        uses: actions/cache@v4
-        with:
-          path: |
-            external/SDL2
-            external/glm
-          key: android-deps-${{ runner.os }}-${{ hashFiles('scripts/fetch_android_deps.sh') }}
-
-      - name: Fetch Android dependencies
-        run: bash scripts/fetch_android_deps.sh
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+
+      - name: Cache SDL2 and GLM
+        uses: actions/cache@v4
+        with:
+          path: |
+            third_party/SDL
+            third_party/glm
+          key: android-deps-${{ runner.os }}-${{ hashFiles('scripts/fetch_android_deps.sh') }}
+
+      - name: Fetch Android dependencies
+        run: bash scripts/fetch_android_deps.sh
 
       - name: Build Android APK
         run: gradle -p android assembleDebug --no-daemon --stacktrace
@@ -70,7 +70,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build
+          sudo apt-get install -y build-essential cmake ninja-build libsdl2-dev libglm-dev
 
       - name: Configure
         run: cmake -S . -B build -G Ninja
