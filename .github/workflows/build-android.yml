@@ -1,19 +1,19 @@
-name: Build Android APK & Linux
+
+name: Build Android
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [main]
   pull_request:
-    branches: [ main, master ]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
-  build-apk:
-    name: Build Android APK
+  android:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
@@ -23,54 +23,57 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-  uses: android-actions/setup-android@v3
-  with:
-    packages: ''
-
-      - name: Install Android NDK, CMake & Platform 34
-        run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264" "cmake;3.22.1"
-
-      - name: Cache third-party Android deps (SDL2 & GLM)
-        uses: actions/cache@v4
-        id: cache-deps
+        uses: android-actions/setup-android@v3
         with:
-          path: third_party
-          key: android-deps-sdl2-2.32.4-glm-0.9.9.8
+          packages: ''
 
-      - name: Fetch SDL2 & GLM sources
+      - name: Install Android SDK components
+        run: |
+          sdkmanager \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "ndk;26.3.11579264" \
+            "cmake;3.22.1"
+
+      - name: Cache SDL2 and GLM
+        uses: actions/cache@v4
+        with:
+          path: |
+            external/SDL2
+            external/glm
+          key: android-deps-${{ runner.os }}-${{ hashFiles('scripts/fetch_android_deps.sh') }}
+
+      - name: Fetch Android dependencies
         run: bash scripts/fetch_android_deps.sh
 
-      - name: Set up Gradle 8.7
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK
+      - name: Build Android APK
         run: gradle -p android assembleDebug --no-daemon --stacktrace
 
-      - name: Upload APK artifact
+      - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: game3d-template-debug-apk
+          name: android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
 
-  build-linux:
-    name: Build Linux Desktop
+  linux:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install build dependencies
+      - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends cmake ninja-build pkg-config libsdl2-dev libglm-dev libgl-dev
+          sudo apt-get install -y build-essential cmake ninja-build
 
-      - name: Configure and build
-        run: |
-          cmake -S . -B build -G Ninja
-          cmake --build build
+      - name: Configure
+        run: cmake -S . -B build -G Ninja
+
+      - name: Build
+        run: cmake --build build --parallel
